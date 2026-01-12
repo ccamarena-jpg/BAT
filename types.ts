@@ -41,10 +41,10 @@ export const DENIAL_REASONS = [
 ];
 
 export enum AuditArea {
-  CIGARRERA = 'Cigarrera',
-  CAJONERA = 'Cajonera',
-  DISPENSER = 'Dispenser / Bin',
-  GLORIFICADOR = 'Glorificador'
+  CIGARRERA = 'CIGARRERA',
+  CAJONERA = 'CAJONERA',
+  DISPENSER = 'DISPENSER / BIN',
+  GLORIFICADOR = 'GLORIFICADOR (FMC/VUSE/VELO)'
 }
 
 export const LAYOUT_FAIL_REASONS = [
@@ -75,6 +75,24 @@ export const ACTIVE_FIX_REASONS = [
   'OTRO MOTIVO: COMENTARIO'
 ];
 
+export const EXHIBITION_REASONS = [
+  'SI',
+  'SI - PRIMERA POSICIÓN (DISPENSER)',
+  'ACTIVO RETIRADO TRASCAJA',
+  'ACTIVO GUARDADO EN ALMACEN',
+  'ACTIVO MAL EXHIBIDO',
+  'OTRO MOTIVO: COMENTARIO'
+];
+
+export interface CampaignRecord {
+  name: string;
+  status: 'IMPLEMENTED' | 'INCIDENCE' | null;
+  implementationType?: 'PRIMERA IMPLEMENTACIÓN' | 'REABASTECIMIENTO' | null;
+  incidenceType?: 'NO TENGO STOCK DEL MATERIAL' | 'OTRO COMENTARIO' | null;
+  photo?: string;
+  comment: string;
+}
+
 export const CURRENT_CAMPAIGNS = [
   'ACOPLE PMI',
   'MARCAPRECIOS COMPLETOS',
@@ -82,30 +100,12 @@ export const CURRENT_CAMPAIGNS = [
   'TABLE TENT VELO',
   'TABLE TENT VUSE',
   'VIBRIN VUSE',
-  'VIBRIN VUSE - VENTA ACTIVA',
-  'OTROS:',
-  'ROMPETRAFICO VUSE',
-  'ROMPETRAFICO LS ECLIPSE',
-  'CAVA LS CORE',
-  'MANTELETA VELO',
-  'POSTER VELO',
   'VIBRIN PACK LUCKY STRIKE',
-  'LANYARD VUSE',
-  'PINES VUSE',
   'VIBRIN +18 PRIMAX'
 ];
 
-export interface CampaignRecord {
-  name: string;
-  status: 'IMPLEMENTED' | 'INCIDENCE' | null;
-  implementationType?: 'PRIMERA' | 'REABASTECIMIENTO' | null;
-  incidenceType?: 'NO_STOCK' | 'OTHER' | null;
-  photo?: string;
-  comment: string;
-}
-
 export interface AuditIndicator {
-  value: boolean | null;
+  value: string | boolean | null;
   comment: string;
   photo?: string;
   reason?: string;
@@ -132,14 +132,14 @@ export enum SKUCategory {
 
 export const SKU_LISTS = {
   [SKUCategory.CIGARRILLOS]: [
-    'LS RED-HL 10', 'LS RED-HL 20', 'LS BLUE-HL 10', 'LS BLUE-HL 20', 'LS FRESH-HL 10', 'LS FRESH-HL 20',
-    'LS BIG CHILL-HL 20', 'LS BIG CHILL-HL XL 10', 'LS CRUSH-HL 20', 'LS CRUSH-HL XL 10', 'LS WILD MIX-HL 20',
-    'LS WILD MIX-HL XL 10', 'LS FRESH TWIST-HL 20', 'LS FRESH TWIST-HL XL 10', 'LS DOUBLE CHILL 20',
-    'PALL MALL RED XL-HL 10', 'PALL MALL RED XL-HL 20', 'PALL MALL BLUE XL-HL 10', 'PALL MALL BLUE XL-HL 20',
-    'PALL MALL CLICK ON BLUE XL-HL 10', 'PALL MALL CLICK ON BLUE XL-HL 20', 'PALL MALL BOOST XL-HL 10',
-    'PALL MALL BOOST XL-HL 20', 'PALL MALL SUNSET XL HL 20', 'PALL MALL SUNRISE XL HL 20',
-    'WINSTON RED-HL 10', 'WINSTON RED-HL 20', 'WINSTON BLUE-HL 10', 'WINSTON BLUE-HL 20',
-    'WINSTON RED-HL 12', 'WINSTON BLUE-HL 12'
+    '3991 LS RED-HL 10', '3997 LS RED-HL 20', '3992 LS BLUE-HL 10', '3998 LS BLUE-HL 20', '4227 LS FRESH-HL 10', '4228 LS FRESH-HL 20',
+    '4001 LS BIG CHILL-HL 20', '6233 LS BIG CHILL-HL XL 10', '4000 LS CRUSH-HL 20', '6234 LS CRUSH-HL XL 10', '3999 LS WILD MIX-HL 20',
+    '6236 LS WILD MIX-HL XL 10', '4002 LS FRESH TWIST-HL 20', '6235 LS FRESH TWIST-HL XL 10', '5030 LS DOUBLE CHILL 20',
+    '4011 PALL MALL RED XL-HL 10', '4014 PALL MALL RED XL-HL 20', '4009 PALL MALL BLUE XL-HL 10', '4012 PALL MALL BLUE XL-HL 20',
+    '4213 PALL MALL CLICK ON BLUE XL-HL 10', '4212 PALL MALL CLICK ON BLUE XL-HL 20', '4225 PALL MALL BOOST XL-HL 10',
+    '4226 PALL MALL BOOST XL-HL 20', '4008 PALL MALL SUNSET XL HL 20', '5149 PALL MALL SUNRISE XL HL 20',
+    '4019 WINSTON RED-HL 10', '4021 WINSTON RED-HL 20', '4020 WINSTON BLUE-HL 10', '4022 WINSTON BLUE-HL 20',
+    '6231 WINSTON RED-HL 12', '6232 WINSTON BLUE-HL 12'
   ],
   [SKUCategory.VUSE]: [
     '6177 VUSE GREEN APPLE 1K', '6178 VUSE BERRY BLEND 1K', '6179 VUSE BERRY WATERMELON 1K', '6181 VUSE GRAPE ICE 1K',
@@ -156,37 +156,17 @@ export const SKU_LISTS = {
 };
 
 export const OOS_REASONS = [
-  'LLEGARÁ DESPACHO DURANTE EL DÍA',
-  'LLEGARÁ DESPACHO DURANTE LA SEMANA',
-  'ALTA ROTACIÓN',
-  'POCO DESPACHO POR BAJA ROTACIÓN',
-  'NUNCA TUVIERON EL SKU',
-  'NO DESPACHARON EL SKU EN LA ÚLTIMA ENTREGA',
-  'OTRO (COMENTARIO)'
-];
-
-export enum NoMaterialReason {
-  SIN_STOCK = 'Sin stock de material, se está recolocando',
-  TIENDA_NO_PERMITE = 'Tienda no permite colocar el material',
-  TIENDA_PERDIO = 'Tienda perdió material'
-}
-
-export enum MaintenanceStatus {
-  GOOD = 'BUEN ESTADO',
-  BAD = 'MAL ESTADO'
-}
-
-export const MAINTENANCE_INCIDENTS = [
-  'FALLA LUZ LED',
-  'VALIDACION TRANSFORMADOR',
-  'REPARACION ACRILICO (PANTALLA)',
-  'CAMBIO DE BRAZO HIDRAULICO',
-  'RENOVACION DE CARRILERA',
-  'CAMBIO DE ACTIVO (CIGARRERA, GLORIFICADOR, BIN, DISPENSER)',
-  'REPARACION CAJONERA',
-  'SOLICITUD ACTIVO',
+  'DESPACHO NO LLEGA',
+  'QUIEBRE TOTAL',
+  'ROBO EN TIENDA',
   'OTRO'
 ];
+
+export interface OOSRecord {
+  skuName: string;
+  meetsMinStock: boolean | null;
+  comment: string;
+}
 
 export const MAINTENANCE_ASSETS = [
   'CIGARRERA',
@@ -197,35 +177,50 @@ export const MAINTENANCE_ASSETS = [
   'BIN'
 ];
 
+export const MAINTENANCE_INCIDENCES = [
+  'FALLA LUZ LED',
+  'VALIDACION TRANSFORMADOR',
+  'REPARACION ACRILICO (PANTALLA)',
+  'CAMBIO DE BRAZO HIDRAULICO',
+  'RENOVACION DE CARRILERA',
+  'CAMBIO DE ACTIVO',
+  'REPARACION CAJONERA',
+  'SOLICITUD ACTIVO',
+  'OTRO'
+];
+
 export interface MaintenanceRecord {
-  assetName: string;
-  status: MaintenanceStatus | null;
-  incidentType?: string;
+  asset: string;
+  status: 'BUEN ESTADO' | 'MAL ESTADO' | null;
+  incidenceType?: string;
 }
 
-export interface MaintenanceSection {
-  records: MaintenanceRecord[];
+export interface MaintenanceAudit {
+  items: MaintenanceRecord[];
   generalComment: string;
-  photoBase64?: string;
+  photo?: string;
 }
 
-export interface StockCountItem {
-  skuName: string;
-  quantity: number;
-  expirationDate: string;
+export const COMPETITOR_CATEGORIES = ['CIGARRILLOS', 'VAPES'];
+export const COMPETITOR_ACTIVITIES = [
+  'PROMOCIONES',
+  'NUEVOS LANZAMIENTOS',
+  'MATERIAL POP',
+  'EXHIBIDOR DE LA COMPETENCIA',
+  'OTROS'
+];
+
+export interface CompetitorActivityRecord {
+  category: string;
+  activity: string;
+  photo?: string;
+  observations: string;
 }
 
 export interface FinalAudit {
   assetsCleaned: boolean | null;
   comment: string;
   panoramicPhoto?: string;
-}
-
-export interface MaterialChecklistRecord {
-  itemName: string;
-  hasMaterial: boolean;
-  photoBase64?: string;
-  reason?: NoMaterialReason;
 }
 
 export interface User {
@@ -254,13 +249,10 @@ export interface Route {
   stores: AssignedStore[];
 }
 
-export interface OOSItem {
-  id: string;
-  category: SKUCategory;
+export interface StockCountItem {
   skuName: string;
-  meetsMinStock: boolean;
-  reason?: string;
-  otherComment?: string;
+  quantity: number;
+  expirationDate: string;
 }
 
 export interface MaterialItem {
@@ -271,7 +263,6 @@ export interface MaterialItem {
   photoBase64?: string;
   observations: string;
   quantity: number;
-  aiAnalysis?: string;
 }
 
 export interface POSAudit {
@@ -291,19 +282,19 @@ export interface POSAudit {
   openingComment?: string;
   closureReason?: string;
   details?: POSAuditDetails;
-  maintenance?: MaintenanceSection;
   stockCounts?: StockCountItem[];
   campaigns?: CampaignRecord[];
+  oosRecords?: OOSRecord[];
+  maintenance?: MaintenanceAudit;
+  competitorActivities?: CompetitorActivityRecord[];
   finalAudit?: FinalAudit;
   items: MaterialItem[];
-  oosItems: OOSItem[];
-  checklist: MaterialChecklistRecord[];
-  location?: {
-    lat: number;
-    lng: number;
-  };
+  oosItems: any[];
+  checklist: any[];
+  location?: { lat: number; lng: number; };
 }
 
+// Added missing DashboardStats interface
 export interface DashboardStats {
   totalAudits: number;
   totalMaterials: number;
