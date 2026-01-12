@@ -11,18 +11,19 @@ interface DashboardProps {
 const Dashboard: React.FC<DashboardProps> = ({ audits }) => {
   const stats: DashboardStats = {
     totalAudits: audits.length,
-    totalMaterials: audits.reduce((acc, curr) => acc + (curr.items?.reduce((a, c) => a + c.quantity, 0) || 0), 0),
+    // Explicitly type accumulators to avoid potential inference issues with arithmetic operations
+    totalMaterials: audits.reduce((acc: number, curr) => acc + (curr.items?.reduce((a: number, c) => a + c.quantity, 0) || 0), 0),
     complianceRate: audits.length > 0 
-      ? Math.round((audits.reduce((acc, curr) => {
+      ? Math.round((audits.reduce((acc: number, curr) => {
           const items = curr.items || [];
           const perfect = items.filter(i => i.condition === 'Perfecto Estado').length;
           return acc + (perfect / Math.max(1, items.length));
         }, 0) / audits.length) * 100)
       : 0,
-    pendingActions: audits.reduce((acc, curr) => 
+    pendingActions: audits.reduce((acc: number, curr) => 
       acc + (curr.items?.filter(i => i.condition === 'Faltante' || i.condition === 'Dañado / Sucio').length || 0), 0
     ),
-    totalOOS: audits.reduce((acc, curr) => acc + (curr.oosRecords?.filter(r => r.meetsMinStock === false).length || 0), 0),
+    totalOOS: audits.reduce((acc: number, curr) => acc + (curr.oosRecords?.filter(r => r.meetsMinStock === false).length || 0), 0),
   };
 
   // Avance por Promotor
@@ -42,16 +43,17 @@ const Dashboard: React.FC<DashboardProps> = ({ audits }) => {
     return acc;
   }, {} as Record<string, number>);
 
+  // Fix: Explicitly type the map result to ensure 'count' is treated as a number in the subsequent sort operation
   const oosByStoreData = Object.entries(storeOosMap)
-    .map(([name, count]) => ({ name, count }))
+    .map(([name, count]) => ({ name, count: count as number }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 5);
 
   const conditionData = [
-    { name: 'Perfecto', value: audits.reduce((acc, a) => acc + (a.items?.filter(i => i.condition === 'Perfecto Estado').length || 0), 0), color: '#10b981' },
-    { name: 'Dañado', value: audits.reduce((acc, a) => acc + (a.items?.filter(i => i.condition === 'Dañado / Sucio').length || 0), 0), color: '#f59e0b' },
-    { name: 'Faltante', value: audits.reduce((acc, a) => acc + (a.items?.filter(i => i.condition === 'Faltante').length || 0), 0), color: '#ef4444' },
-    { name: 'Antiguo', value: audits.reduce((acc, a) => acc + (a.items?.filter(i => i.condition === 'Desactualizado').length || 0), 0), color: '#6366f1' },
+    { name: 'Perfecto', value: audits.reduce((acc: number, a) => acc + (a.items?.filter(i => i.condition === 'Perfecto Estado').length || 0), 0), color: '#10b981' },
+    { name: 'Dañado', value: audits.reduce((acc: number, a) => acc + (a.items?.filter(i => i.condition === 'Dañado / Sucio').length || 0), 0), color: '#f59e0b' },
+    { name: 'Faltante', value: audits.reduce((acc: number, a) => acc + (a.items?.filter(i => i.condition === 'Faltante').length || 0), 0), color: '#ef4444' },
+    { name: 'Antiguo', value: audits.reduce((acc: number, a) => acc + (a.items?.filter(i => i.condition === 'Desactualizado').length || 0), 0), color: '#6366f1' },
   ].filter(d => d.value > 0);
 
   return (

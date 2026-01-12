@@ -1,11 +1,11 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Camera, Save, ArrowLeft, Search, Check, Info, ShieldAlert, Store, 
   CheckCircle2, ImageIcon, Package, Sparkles, Loader2, Calendar, 
   ListTodo, LayoutDashboard, Database, HelpCircle, User, MessageSquare, Ban,
   ChevronDown, ArrowRight, Hash, Clock, List, AlertCircle, Wrench, Trophy, Plus,
-  Minus, Sparkle, ScanSearch
+  Minus, Sparkle, ScanSearch, ShieldCheck, ShieldAlert as AlertIcon
 } from 'lucide-react';
 import { 
   POSAudit, StoreStatus, SKUCategory, SKU_LISTS, User as UserType, 
@@ -42,6 +42,7 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
   
   // 2. Registro Inicial
   const [panoramicBefore, setPanoramicBefore] = useState<string | null>(null);
+  const [panoramicAnalysis, setPanoramicAnalysis] = useState<string | null>(null);
 
   // 3. Indicadores PDV
   const [auditDetails, setAuditDetails] = useState<POSAuditDetails>({
@@ -56,6 +57,8 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
     finalContamination: { value: null, comment: '' },
     exhibitionStatus: { value: null, comment: '' }
   });
+
+  const [layoutAnalysis, setLayoutAnalysis] = useState<string | null>(null);
 
   // 4. Ejecución POP
   const [campaigns, setCampaigns] = useState<CampaignRecord[]>(
@@ -116,17 +119,27 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
     setAuditDetails(prev => ({ ...prev, [key]: { ...(prev[key] as any || { value: null, comment: '' }), [field]: value } }));
   };
 
+  const handlePanoramicPhoto = (photo: string) => {
+    setPanoramicBefore(photo);
+    handleAiDetection(photo);
+  };
+
   const handleAiDetection = async (photo: string) => {
     setIsAnalyzing(true);
     const result = await detectMaterialsAndOOS(photo);
-    alert("Detección IA:\n" + result);
+    setPanoramicAnalysis(result);
     setIsAnalyzing(false);
+  };
+
+  const handleLayoutPhoto = (photo: string) => {
+    updateAuditIndicator('initialLayout', 'photo', photo);
+    handleAiLayoutCheck(photo, auditDetails.area);
   };
 
   const handleAiLayoutCheck = async (photo: string, area: string) => {
     setIsAnalyzing(true);
     const result = await verifyLayoutCompliance(photo, area);
-    alert("Análisis de Layout:\n" + result);
+    setLayoutAnalysis(result);
     setIsAnalyzing(false);
   };
 
@@ -178,7 +191,23 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
     </div>
   );
 
-  const QuestionCard = ({ label, icon: Icon, value, onChange, photo, onPhoto, comment, onComment, reasons, currentReason, onReason, isRequired, options, allowAi = false, aiAction }: any) => (
+  const AiFeedbackBox = ({ analysis }: { analysis: string | null }) => {
+    if (!analysis) return null;
+    const isSuccess = analysis.toLowerCase().includes('cumple') || !analysis.toLowerCase().includes('quiebre');
+    return (
+      <div className={`p-4 rounded-2xl border flex gap-3 animate-in slide-in-from-top-2 ${isSuccess ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : 'bg-rose-50 border-rose-100 text-rose-800'}`}>
+        <div className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center ${isSuccess ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'}`}>
+          {isSuccess ? <ShieldCheck size={18} /> : <AlertIcon size={18} />}
+        </div>
+        <div className="space-y-1">
+          <span className="text-[9px] font-black uppercase tracking-widest block opacity-60">Resultados Análisis IA</span>
+          <p className="text-[10px] font-bold uppercase leading-tight italic">{analysis}</p>
+        </div>
+      </div>
+    );
+  };
+
+  const QuestionCard = ({ label, icon: Icon, value, onChange, photo, onPhoto, comment, onComment, reasons, currentReason, onReason, isRequired, options, allowAi = false, aiAction, analysis }: any) => (
     <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-4">
       <div className="flex justify-between items-start gap-3">
         <div className="flex gap-3">
@@ -207,12 +236,13 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
               <input type="file" accept="image/*" capture="environment" className="hidden" onChange={e => e.target.files?.[0] && readFileAsDataURL(e.target.files[0], onPhoto)} />
             </label>
             {allowAi && photo && (
-              <button type="button" onClick={() => aiAction && aiAction(photo)} className="px-4 bg-blue-600 text-white rounded-2xl shadow-lg flex items-center justify-center">
+              <button type="button" onClick={() => aiAction && aiAction(photo)} className="px-4 bg-blue-600 text-white rounded-2xl shadow-lg flex items-center justify-center active:scale-90 transition-all">
                 <Sparkle size={18} />
               </button>
             )}
           </div>
         )}
+        <AiFeedbackBox analysis={analysis} />
       </div>
     </div>
   );
@@ -268,17 +298,12 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
             {/* 2. REGISTRO INICIAL */}
             <section>
               <StepHeader icon={ImageIcon} title="2. Registro Inicial" color="text-amber-500" />
-              <div className="relative group">
-                <label className={`relative block aspect-video w-full rounded-3xl border-2 border-dashed transition-all cursor-pointer ${panoramicBefore ? 'bg-blue-50 border-blue-300' : 'bg-white border-slate-200'}`}>
+              <div className="space-y-4">
+                <label className={`relative block aspect-video w-full rounded-3xl border-2 border-dashed transition-all cursor-pointer ${panoramicBefore ? 'bg-blue-50 border-blue-300 shadow-inner' : 'bg-white border-slate-200'}`}>
                   {panoramicBefore ? <img src={panoramicBefore} className="w-full h-full object-cover rounded-3xl" /> : <div className="w-full h-full flex flex-col items-center justify-center gap-3"><Camera size={28} className="text-slate-400"/><span className="text-[10px] font-black uppercase text-slate-400">FOTO PANORÁMICA PREVIA *</span></div>}
-                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={e => e.target.files?.[0] && readFileAsDataURL(e.target.files[0], setPanoramicBefore)} />
+                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={e => e.target.files?.[0] && readFileAsDataURL(e.target.files[0], handlePanoramicPhoto)} />
                 </label>
-                {panoramicBefore && (
-                  <button type="button" onClick={() => handleAiDetection(panoramicBefore)} className="absolute bottom-4 right-4 bg-[#1e3a5f] text-white p-3 rounded-2xl shadow-xl flex items-center gap-2">
-                    <ScanSearch size={20} />
-                    <span className="text-[10px] font-black uppercase tracking-widest">Detectar Materiales IA</span>
-                  </button>
-                )}
+                <AiFeedbackBox analysis={panoramicAnalysis} />
               </div>
             </section>
 
@@ -292,7 +317,7 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
                 {auditDetails.area === AuditArea.CIGARRERA && (
                    <>
                      <QuestionCard label="1. ¿CUMPLE FEFO?" icon={Calendar} value={auditDetails.fefo?.value} onChange={(v: boolean) => updateAuditIndicator('fefo', 'value', v)} onPhoto={(s: string) => updateAuditIndicator('fefo', 'photo', s)} photo={auditDetails.fefo?.photo} onComment={(c: string) => updateAuditIndicator('fefo', 'comment', c)} comment={auditDetails.fefo?.comment} />
-                     <QuestionCard label="2. ¿CUMPLE LAYOUT? (INICIAL)" icon={LayoutDashboard} value={auditDetails.initialLayout?.value} onChange={(v: boolean) => updateAuditIndicator('initialLayout', 'value', v)} reasons={LAYOUT_FAIL_REASONS} currentReason={auditDetails.initialLayout?.reason} onReason={(r: string) => updateAuditIndicator('initialLayout', 'reason', r)} onPhoto={(s: string) => updateAuditIndicator('initialLayout', 'photo', s)} photo={auditDetails.initialLayout?.photo} onComment={(c: string) => updateAuditIndicator('initialLayout', 'comment', c)} comment={auditDetails.initialLayout?.comment} allowAi aiAction={(p) => handleAiLayoutCheck(p, 'CIGARRERA')} />
+                     <QuestionCard label="2. ¿CUMPLE LAYOUT? (INICIAL)" icon={LayoutDashboard} value={auditDetails.initialLayout?.value} onChange={(v: boolean) => updateAuditIndicator('initialLayout', 'value', v)} reasons={LAYOUT_FAIL_REASONS} currentReason={auditDetails.initialLayout?.reason} onReason={(r: string) => updateAuditIndicator('initialLayout', 'reason', r)} onPhoto={handleLayoutPhoto} photo={auditDetails.initialLayout?.photo} onComment={(c: string) => updateAuditIndicator('initialLayout', 'comment', c)} comment={auditDetails.initialLayout?.comment} allowAi aiAction={(p) => handleAiLayoutCheck(p, 'CIGARRERA')} analysis={layoutAnalysis} />
                      <QuestionCard label="3. ¿SE DEJÓ OK EL LAYOUT?" icon={CheckCircle2} value={auditDetails.finalLayout?.value} onChange={(v: boolean) => updateAuditIndicator('finalLayout', 'value', v)} reasons={LAYOUT_FIX_REASONS} currentReason={auditDetails.finalLayout?.reason} onReason={(r: string) => updateAuditIndicator('finalLayout', 'reason', r)} onPhoto={(s: string) => updateAuditIndicator('finalLayout', 'photo', s)} photo={auditDetails.finalLayout?.photo} />
                    </>
                 )}
@@ -506,7 +531,7 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
           <div className="fixed inset-0 z-[100] bg-[#1e3a5f]/80 backdrop-blur-md flex flex-col items-center justify-center p-8 text-center text-white">
             <Loader2 className="animate-spin mb-6" size={48} />
             <h2 className="text-xl font-black uppercase tracking-widest mb-2">Analizando con IA</h2>
-            <p className="text-blue-200 text-sm">Gemini está identificando materiales y cumplimiento en tiempo real...</p>
+            <p className="text-blue-200 text-sm font-bold uppercase tracking-widest">Validando cumplimiento en tiempo real...</p>
           </div>
         )}
 
