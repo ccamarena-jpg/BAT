@@ -1,9 +1,9 @@
 
 import React, { useState } from 'react';
-// Added missing icons CheckCircle2 and AlertCircle to the lucide-react imports
 import { ChevronRight, Calendar, User, MapPin, Search, FileText, X, Image as ImageIcon, Store, Ban, Sparkles, Loader2, Package, Tag, AlertTriangle, Check, X as XIcon, CheckCircle2, AlertCircle } from 'lucide-react';
 import { POSAudit, StoreStatus } from '../types';
 import { generateAuditSummary } from '../services/geminiService';
+import StoreMapView from './StoreMapView';
 
 interface HistoryViewProps {
   audits: POSAudit[];
@@ -32,66 +32,69 @@ const HistoryView: React.FC<HistoryViewProps> = ({ audits }) => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in duration-500">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Historial de Auditorías</h1>
-          <p className="text-slate-500">Consulta de registros y materiales verificados.</p>
+          <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tighter">Historial de Auditorías</h1>
+          <p className="text-slate-500">Consulta de registros y ubicación de puntos auditados.</p>
         </div>
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
           <input
             type="text"
             placeholder="Tienda o auditor..."
-            className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+            className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 transition-all font-bold text-xs"
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
           />
         </div>
       </header>
 
+      {/* MAPA DE HISTORIAL */}
+      <StoreMapView stores={filteredAudits} title="Geolocalización de Auditorías Realizadas" />
+
       <div className="grid gap-4">
         {filteredAudits.length === 0 ? (
-          <div className="text-center py-20 bg-white rounded-2xl border border-slate-100">
-            <p className="text-slate-400">Sin registros que coincidan.</p>
+          <div className="text-center py-20 bg-white rounded-3xl border border-slate-100">
+            <p className="text-slate-400 font-bold uppercase text-[10px]">Sin registros que coincidan.</p>
           </div>
         ) : (
           filteredAudits.map(audit => (
             <div
               key={audit.id}
               onClick={() => handleOpenDetail(audit)}
-              className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 hover:border-blue-200 cursor-pointer transition-all flex items-center justify-between group"
+              className="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 hover:border-blue-200 cursor-pointer transition-all flex items-center justify-between group"
             >
               <div className="flex gap-4 items-center">
-                <div className="w-12 h-12 bg-slate-50 rounded-xl flex items-center justify-center text-blue-600 font-bold text-lg group-hover:bg-blue-50 relative">
+                <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-blue-600 font-black text-lg group-hover:bg-blue-50 relative border border-slate-100">
                   {audit.storeName.charAt(0)}
                   <div className={`absolute -bottom-1 -right-1 w-3 h-3 rounded-full border-2 border-white ${audit.storeStatus === StoreStatus.OPEN ? 'bg-green-500' : 'bg-red-500'}`}></div>
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900">{audit.storeName}</h3>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-slate-500">
+                  <h3 className="font-black text-slate-900 uppercase text-sm tracking-tight">{audit.storeName}</h3>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-[10px] text-slate-500 font-bold uppercase tracking-widest">
                     <span className="flex items-center gap-1"><Calendar size={12} /> {new Date(audit.timestamp).toLocaleDateString()}</span>
                     <span className="flex items-center gap-1"><User size={12} /> {audit.auditorName}</span>
                   </div>
                 </div>
               </div>
-              <ChevronRight className="text-slate-300 group-hover:text-blue-500 group-hover:translate-x-1 transition-all" />
+              <ChevronRight className="text-slate-300 group-hover:text-blue-50 group-hover:translate-x-1 transition-all" />
             </div>
           ))
         )}
       </div>
 
       {selectedAudit && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-4xl max-h-[90vh] rounded-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col">
+        <div className="fixed inset-0 z-[110] bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-4xl max-h-[90vh] rounded-[40px] overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col">
             <div className="p-6 border-b flex justify-between items-center bg-slate-50">
               <div className="flex items-center gap-4">
-                <div className={`p-2 rounded-lg ${selectedAudit.storeStatus === StoreStatus.OPEN ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                  <Store size={20} />
+                <div className={`p-3 rounded-2xl ${selectedAudit.storeStatus === StoreStatus.OPEN ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                  <Store size={24} />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-slate-900">{selectedAudit.storeName}</h2>
-                  <p className="text-sm text-slate-500">{new Date(selectedAudit.timestamp).toLocaleString()}</p>
+                  <h2 className="text-xl font-black text-slate-900 uppercase tracking-tight">{selectedAudit.storeName}</h2>
+                  <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest">{new Date(selectedAudit.timestamp).toLocaleString()}</p>
                 </div>
               </div>
               <button onClick={() => setSelectedAudit(null)} className="p-2 hover:bg-white rounded-full transition-colors">
@@ -99,79 +102,72 @@ const HistoryView: React.FC<HistoryViewProps> = ({ audits }) => {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-8">
+            <div className="flex-1 overflow-y-auto p-6 space-y-8 no-scrollbar">
               {/* AI Insight Section */}
-              <div className="bg-slate-900 text-white p-6 rounded-2xl shadow-xl relative overflow-hidden">
+              <div className="bg-slate-900 text-white p-6 rounded-3xl shadow-xl relative overflow-hidden">
                 <div className="relative z-10">
-                  <h3 className="flex items-center gap-2 font-bold mb-3 text-blue-400">
+                  <h3 className="flex items-center gap-2 font-black text-xs uppercase tracking-[0.2em] mb-4 text-blue-400">
                     <Sparkles size={18} />
-                    Resumen Gemini
+                    Resumen Inteligente Gemini
                   </h3>
                   {isGeneratingSummary ? (
-                    <div className="flex items-center gap-3 text-slate-400 py-2">
-                      <Loader2 className="animate-spin" size={18} />
-                      <span className="text-sm">Generando...</span>
+                    <div className="flex items-center gap-3 text-slate-400 py-4">
+                      <Loader2 className="animate-spin" size={20} />
+                      <span className="text-sm font-bold uppercase">Analizando reporte...</span>
                     </div>
                   ) : (
-                    <p className="text-sm text-slate-200 whitespace-pre-wrap">{aiSummary}</p>
+                    <p className="text-[11px] font-bold text-slate-300 leading-relaxed uppercase italic">"{aiSummary}"</p>
                   )}
                 </div>
+                <div className="absolute top-0 right-0 -mt-10 -mr-10 w-40 h-40 bg-blue-600/20 rounded-full blur-3xl"></div>
               </div>
 
-              {/* Checklist Materials Review */}
+              {/* Contenido Detallado */}
               <div className="space-y-4">
-                <h3 className="font-bold text-lg text-slate-900 flex items-center gap-2">
-                  {/* Fixed missing icon reference by adding to imports */}
-                  <CheckCircle2 size={20} className="text-blue-500" />
-                  Auditoría de Materiales (Checklist)
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {selectedAudit.checklist?.map((item) => (
-                    <div key={item.itemName} className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                      <div className="flex justify-between items-start mb-3">
-                        <span className="font-bold text-slate-800 text-sm">{item.itemName}</span>
-                        {item.hasMaterial ? (
-                          <span className="bg-emerald-100 text-emerald-700 text-[10px] font-black px-2 py-0.5 rounded-full">TIENE</span>
-                        ) : (
-                          <span className="bg-rose-100 text-rose-700 text-[10px] font-black px-2 py-0.5 rounded-full">NO TIENE</span>
-                        )}
+                 <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 px-1">Indicadores de Ejecución</h3>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {selectedAudit.details && (
+                      <div className="bg-slate-50 p-5 rounded-3xl border border-slate-100 space-y-4">
+                         <div className="flex justify-between items-center border-b border-slate-200 pb-2">
+                            <span className="text-[10px] font-black text-[#1e3a5f] uppercase tracking-widest">{selectedAudit.details.area}</span>
+                            <span className="bg-blue-600 text-white px-3 py-1 rounded-full text-[8px] font-black">AREA AUDITADA</span>
+                         </div>
+                         {Object.entries(selectedAudit.details).map(([key, value]: [string, any]) => (
+                           key !== 'area' && value && (
+                             <div key={key} className="flex justify-between items-center text-[10px] font-bold">
+                               <span className="text-slate-400 uppercase">{key.replace(/([A-Z])/g, ' $1')}</span>
+                               <span className={value.value === true || value.value?.includes('SI') ? 'text-emerald-600' : 'text-rose-600'}>
+                                 {typeof value.value === 'boolean' ? (value.value ? 'SI' : 'NO') : value.value}
+                               </span>
+                             </div>
+                           )
+                         ))}
                       </div>
-                      
-                      {item.hasMaterial && item.photoBase64 ? (
-                        <div className="aspect-video rounded-xl overflow-hidden border border-slate-200">
-                          <img src={item.photoBase64} alt={item.itemName} className="w-full h-full object-cover" />
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2 text-rose-600 bg-rose-50 p-3 rounded-xl">
-                          {/* Fixed missing icon reference by adding to imports */}
-                          <AlertCircle size={14} className="shrink-0" />
-                          <p className="text-xs font-medium italic">{item.reason || 'Sin razón especificada'}</p>
-                        </div>
-                      )}
+                    )}
+                    
+                    {/* POP Implementation summary */}
+                    <div className="bg-slate-50 p-5 rounded-3xl border border-slate-100 space-y-4">
+                       <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Materiales Implementados</h4>
+                       {selectedAudit.campaigns?.filter(c => c.status).map(c => (
+                         <div key={c.name} className="flex flex-col gap-1 border-b border-slate-100 pb-2">
+                            <div className="flex justify-between">
+                               <span className="text-[9px] font-black text-[#1e3a5f] uppercase">{c.name}</span>
+                               <span className={`text-[8px] font-black px-2 py-0.5 rounded-full ${c.status === 'IMPLEMENTED' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                                 {c.status === 'IMPLEMENTED' ? 'EXITOSO' : 'INCIDENCIA'}
+                               </span>
+                            </div>
+                            {(c.implementationType || c.incidenceType) && (
+                              <span className="text-[8px] text-slate-400 font-bold italic">{c.implementationType || c.incidenceType}</span>
+                            )}
+                         </div>
+                       ))}
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* OOS Section */}
-              <div className="space-y-4">
-                <h3 className="font-bold text-lg text-slate-900 flex items-center gap-2">
-                  <Ban size={20} className="text-rose-500" />
-                  Quiebres de Stock ({selectedAudit.oosItems?.length || 0})
-                </h3>
-                <div className="grid gap-2">
-                  {selectedAudit.oosItems?.map((oos) => (
-                    <div key={oos.id} className="p-4 bg-slate-50 border border-slate-100 rounded-xl flex justify-between items-center">
-                      <span className="font-bold text-sm">{oos.skuName}</span>
-                      {!oos.meetsMinStock && <span className="text-xs text-rose-600 font-bold uppercase">{oos.reason}</span>}
-                    </div>
-                  ))}
-                </div>
+                 </div>
               </div>
             </div>
 
             <div className="p-6 border-t bg-white flex justify-end">
-              <button onClick={() => setSelectedAudit(null)} className="px-8 py-3 bg-slate-900 text-white font-bold rounded-xl shadow-lg">Cerrar</button>
+              <button onClick={() => setSelectedAudit(null)} className="px-10 py-4 bg-[#1e3a5f] text-white font-black uppercase tracking-widest rounded-2xl shadow-xl active:scale-95 transition-all">Cerrar Detalle</button>
             </div>
           </div>
         </div>

@@ -2,6 +2,7 @@
 import React from 'react';
 import { MapPin, ArrowRight, CheckCircle2, Circle, Clock, Store as StoreIcon } from 'lucide-react';
 import { AssignedStore, Route } from '../types';
+import StoreMapView from './StoreMapView';
 
 interface RouteViewProps {
   route?: Route;
@@ -30,10 +31,10 @@ const RouteView: React.FC<RouteViewProps> = ({ route, onAuditStore }) => {
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Mi Ruta Diaria</h1>
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight uppercase">Mi Ruta Diaria</h1>
           <p className="text-slate-500 mt-1">Sigue el listado de visitas programadas.</p>
         </div>
-        <div className="bg-white px-6 py-4 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-6">
+        <div className="bg-white px-6 py-4 rounded-3xl shadow-sm border border-slate-100 flex items-center gap-6">
           <div>
             <div className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Progreso Total</div>
             <div className="text-xl font-bold text-slate-900">{completedCount} / {route.stores.length}</div>
@@ -47,6 +48,9 @@ const RouteView: React.FC<RouteViewProps> = ({ route, onAuditStore }) => {
           </div>
         </div>
       </header>
+
+      {/* MAPA DE RUTA */}
+      <StoreMapView stores={route.stores} title="Mapa de Visitas Programadas" />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {route.stores.map((store) => (
@@ -71,33 +75,30 @@ const RouteView: React.FC<RouteViewProps> = ({ route, onAuditStore }) => {
               )}
             </div>
 
-            <h3 className="text-xl font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1">{store.name}</h3>
+            <h3 className="text-xl font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1 uppercase">{store.name}</h3>
             <div className="flex items-start gap-2 mt-2 text-slate-500 min-h-[40px]">
               <MapPin size={16} className="mt-0.5 shrink-0" />
-              <p className="text-sm line-clamp-2 leading-relaxed">{store.address}</p>
+              <p className="text-sm line-clamp-2 leading-relaxed uppercase">{store.address}</p>
             </div>
 
             <div className="mt-6 pt-6 border-t border-slate-50">
               {store.completed ? (
                 <button 
                   disabled
-                  className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-emerald-50 text-emerald-600 rounded-xl font-bold text-sm cursor-default"
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-emerald-50 text-emerald-600 rounded-xl font-bold text-sm cursor-default uppercase"
                 >
                   Auditoría Completada
                 </button>
               ) : (
                 <button 
                   onClick={() => onAuditStore(store)}
-                  className="w-full flex items-center justify-center gap-2 py-4 px-4 bg-blue-600 text-white rounded-xl font-bold text-sm hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-95 group"
+                  className="w-full flex items-center justify-center gap-2 py-4 px-4 bg-blue-600 text-white rounded-xl font-bold text-sm hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 active:scale-95 group uppercase tracking-widest"
                 >
                   Iniciar Auditoría
                   <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
                 </button>
               )}
             </div>
-            
-            {/* Background decoration */}
-            <div className={`absolute -bottom-10 -right-10 w-32 h-32 rounded-full opacity-5 pointer-events-none transition-all duration-700 group-hover:scale-150 ${store.completed ? 'bg-emerald-500' : 'bg-blue-600'}`}></div>
           </div>
         ))}
       </div>

@@ -1,7 +1,7 @@
 
 import React from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
-import { TrendingUp, Package, AlertCircle, CheckCircle, Ban } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie, Legend } from 'recharts';
+import { TrendingUp, Package, AlertCircle, CheckCircle, Ban, Users, Map as MapIcon } from 'lucide-react';
 import { POSAudit, DashboardStats, StoreStatus } from '../types';
 
 interface DashboardProps {
@@ -22,8 +22,30 @@ const Dashboard: React.FC<DashboardProps> = ({ audits }) => {
     pendingActions: audits.reduce((acc, curr) => 
       acc + (curr.items?.filter(i => i.condition === 'Faltante' || i.condition === 'Dañado / Sucio').length || 0), 0
     ),
-    totalOOS: audits.reduce((acc, curr) => acc + (curr.oosItems?.length || 0), 0),
+    totalOOS: audits.reduce((acc, curr) => acc + (curr.oosRecords?.filter(r => r.meetsMinStock === false).length || 0), 0),
   };
+
+  // Avance por Promotor
+  const auditorStatsMap = audits.reduce((acc, audit) => {
+    acc[audit.auditorName] = (acc[audit.auditorName] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  const auditorData = Object.entries(auditorStatsMap).map(([name, count]) => ({ name, count }));
+
+  // Tiendas con más quiebres
+  const storeOosMap = audits.reduce((acc, audit) => {
+    const oosCount = audit.oosRecords?.filter(r => r.meetsMinStock === false).length || 0;
+    if (oosCount > 0) {
+      acc[audit.storeName] = (acc[audit.storeName] || 0) + oosCount;
+    }
+    return acc;
+  }, {} as Record<string, number>);
+
+  const oosByStoreData = Object.entries(storeOosMap)
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
 
   const conditionData = [
     { name: 'Perfecto', value: audits.reduce((acc, a) => acc + (a.items?.filter(i => i.condition === 'Perfecto Estado').length || 0), 0), color: '#10b981' },
@@ -35,8 +57,8 @@ const Dashboard: React.FC<DashboardProps> = ({ audits }) => {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <header>
-        <h1 className="text-3xl font-bold text-slate-900">Vista General</h1>
-        <p className="text-slate-500 mt-1">Resumen del cumplimiento de materiales en punto de venta.</p>
+        <h1 className="text-3xl font-black text-slate-900 uppercase tracking-tighter">Panel de Control</h1>
+        <p className="text-slate-500 mt-1">Análisis ejecutivo de ejecución trade marketing y quiebres.</p>
       </header>
 
       {/* Stats Grid */}
@@ -48,32 +70,24 @@ const Dashboard: React.FC<DashboardProps> = ({ audits }) => {
           { label: 'Quiebres SKUs', value: stats.totalOOS, icon: Ban, color: 'rose' },
           { label: 'Alertas POP', value: stats.pendingActions, icon: AlertCircle, color: 'amber' },
         ].map((stat, i) => (
-          <div key={i} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-            <div className={`w-12 h-12 rounded-xl bg-${stat.color}-50 flex items-center justify-center text-${stat.color}-600 mb-4`}>
+          <div key={i} className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+            <div className={`w-12 h-12 rounded-2xl bg-${stat.color}-50 flex items-center justify-center text-${stat.color}-600 mb-4`}>
               <stat.icon size={24} />
             </div>
-            <div className="text-2xl font-bold text-slate-900">{stat.value}</div>
-            <div className="text-sm text-slate-500">{stat.label}</div>
+            <div className="text-2xl font-black text-slate-900">{stat.value}</div>
+            <div className="text-[10px] font-black uppercase text-slate-500 tracking-widest">{stat.label}</div>
           </div>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Chart 1: Condition Distribution */}
-        <div className="lg:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-          <h3 className="text-lg font-semibold mb-6">Estado de los Materiales</h3>
+        {/* Gráfico 1: Estado de Materiales */}
+        <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+          <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-6">Estado Materiales</h3>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie
-                  data={conditionData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={80}
-                  paddingAngle={5}
-                  dataKey="value"
-                >
+                <Pie data={conditionData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
                   {conditionData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
@@ -84,45 +98,43 @@ const Dashboard: React.FC<DashboardProps> = ({ audits }) => {
           </div>
           <div className="grid grid-cols-2 gap-2 mt-4">
             {conditionData.map((d, i) => (
-              <div key={i} className="flex items-center gap-2 text-xs text-slate-600">
-                <div className="w-3 h-3 rounded-full" style={{ backgroundColor: d.color }}></div>
+              <div key={i} className="flex items-center gap-2 text-[10px] font-bold text-slate-600 uppercase">
+                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: d.color }}></div>
                 <span>{d.name}</span>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Recent Activity List */}
-        <div className="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="text-lg font-semibold">Auditorías Recientes</h3>
-            <button className="text-sm text-blue-600 font-medium hover:underline">Ver todas</button>
+        {/* Gráfico 2: Avance por Promotor */}
+        <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+          <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2"><Users size={14} /> Avance por Promotor</h3>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={auditorData} layout="vertical">
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
+                <XAxis type="number" hide />
+                <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 10, fontWeight: 800 }} axisLine={false} tickLine={false} />
+                <Tooltip cursor={{ fill: '#f8fafc' }} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                <Bar dataKey="count" fill="#1e3a5f" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
-          <div className="space-y-4">
-            {audits.length === 0 ? (
-              <div className="text-center py-12 text-slate-400">No hay auditorías registradas aún.</div>
-            ) : (
-              audits.slice(0, 5).map((audit) => (
-                <div key={audit.id} className="flex items-center justify-between p-4 rounded-xl border border-slate-50 bg-slate-50/50 hover:bg-slate-50 transition-colors">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold relative">
-                      {audit.storeName.charAt(0)}
-                      <div className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white ${audit.storeStatus === StoreStatus.OPEN ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                    </div>
-                    <div>
-                      <div className="font-semibold text-slate-900">{audit.storeName}</div>
-                      <div className="text-xs text-slate-500">
-                        {new Date(audit.timestamp).toLocaleDateString()} • {audit.items?.length || 0} materiales • {audit.oosItems?.length || 0} quiebres
-                      </div>
-                    </div>
-                  </div>
-                  <div className="hidden sm:block text-right">
-                    <div className="text-sm text-slate-600">{audit.auditorName}</div>
-                    <div className="text-xs text-slate-400">{audit.storeStatus}</div>
-                  </div>
-                </div>
-              ))
-            )}
+        </div>
+
+        {/* Gráfico 3: Ranking Tiendas con más Quiebres */}
+        <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+          <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 mb-6 flex items-center gap-2 text-rose-600"><AlertCircle size={14} /> Tiendas con más Quiebres</h3>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={oosByStoreData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="name" tick={{ fontSize: 9, fontWeight: 700 }} axisLine={false} tickLine={false} />
+                <YAxis hide />
+                <Tooltip cursor={{ fill: '#f8fafc' }} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                <Bar dataKey="count" fill="#ef4444" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
       </div>

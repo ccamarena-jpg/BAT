@@ -5,17 +5,19 @@ import {
   CheckCircle2, ImageIcon, Package, Sparkles, Loader2, Calendar, 
   ListTodo, LayoutDashboard, Database, HelpCircle, User, MessageSquare, Ban,
   ChevronDown, ArrowRight, Hash, Clock, List, AlertCircle, Wrench, Trophy, Plus,
-  Minus
+  Minus, Sparkle, ScanSearch
 } from 'lucide-react';
 import { 
   POSAudit, StoreStatus, SKUCategory, SKU_LISTS, User as UserType, 
   AssignedStore, CURRENT_CAMPAIGNS, CampaignRecord, AuditAccess, 
   DENIAL_REASONS, AuditArea, LAYOUT_FAIL_REASONS, POSAuditDetails,
   AuditIndicator, StockCountItem, FinalAudit, CLOSURE_REASONS,
-  LAYOUT_FIX_REASONS, INCIDENCE_REASONS, ACTIVE_FIX_REASONS, EXHIBITION_REASONS,
+  LAYOUT_FIX_REASONS,
   OOSRecord, OOS_REASONS, MaintenanceAudit, MAINTENANCE_ASSETS, MAINTENANCE_INCIDENCES,
-  CompetitorActivityRecord, COMPETITOR_CATEGORIES, COMPETITOR_ACTIVITIES, MaintenanceRecord
+  CompetitorActivityRecord, COMPETITOR_CATEGORIES, COMPETITOR_ACTIVITIES, MaintenanceRecord,
+  EXHIBITION_OPTIONS_DISPENSER, EXHIBITION_OPTIONS_GLORIFICADOR, ASSET_INCIDENCE_REASONS, ASSET_FIX_REASONS
 } from '../types';
+import { detectMaterialsAndOOS, verifyLayoutCompliance } from '../services/geminiService';
 
 interface NewAuditFormProps {
   onSave: (audit: POSAudit) => void;
@@ -86,6 +88,7 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   // Logica Visibilidad
   const isStoreOpen = storeStatus === StoreStatus.OPEN;
@@ -109,9 +112,22 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
     reader.readAsDataURL(file);
   };
 
-  // Fixed: Cast prev[key] to any to avoid spread errors with union types and omit 'area' from keys
   const updateAuditIndicator = (key: keyof Omit<POSAuditDetails, 'area'>, field: keyof AuditIndicator, value: any) => {
     setAuditDetails(prev => ({ ...prev, [key]: { ...(prev[key] as any || { value: null, comment: '' }), [field]: value } }));
+  };
+
+  const handleAiDetection = async (photo: string) => {
+    setIsAnalyzing(true);
+    const result = await detectMaterialsAndOOS(photo);
+    alert("Detección IA:\n" + result);
+    setIsAnalyzing(false);
+  };
+
+  const handleAiLayoutCheck = async (photo: string, area: string) => {
+    setIsAnalyzing(true);
+    const result = await verifyLayoutCompliance(photo, area);
+    alert("Análisis de Layout:\n" + result);
+    setIsAnalyzing(false);
   };
 
   const updateStockItem = (skuName: string, field: keyof StockCountItem, value: any) => {
@@ -147,7 +163,7 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
         stockCounts: showAuditFlow ? stockCounts : undefined, campaigns: showAuditFlow ? campaigns : undefined,
         oosRecords: showAuditFlow ? oosRecords : undefined, maintenance: showAuditFlow ? maintenance : undefined,
         competitorActivities: showAuditFlow ? competitorActivities : undefined, finalAudit: showAuditFlow ? finalAudit : undefined,
-        items: [], oosItems: [], checklist: []
+        items: [], oosItems: [], checklist: [], location: coords || prefillStore?.location
       };
       onSave(audit);
     };
@@ -162,7 +178,7 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
     </div>
   );
 
-  const QuestionCard = ({ label, icon: Icon, value, onChange, photo, onPhoto, comment, onComment, reasons, currentReason, onReason, isRequired, options }: any) => (
+  const QuestionCard = ({ label, icon: Icon, value, onChange, photo, onPhoto, comment, onComment, reasons, currentReason, onReason, isRequired, options, allowAi = false, aiAction }: any) => (
     <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-4">
       <div className="flex justify-between items-start gap-3">
         <div className="flex gap-3">
@@ -185,10 +201,17 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
       <div className="space-y-3">
         {onComment && (<input type="text" placeholder="COMENTARIO..." className="w-full bg-slate-50 border-none rounded-2xl py-3 px-4 text-[10px] font-black shadow-inner uppercase outline-none focus:ring-2 focus:ring-blue-100" value={comment || ''} onChange={e => onComment(e.target.value)} />)}
         {onPhoto && value !== null && (
-          <label className={`flex items-center justify-center gap-2 py-3.5 rounded-2xl border-2 border-dashed cursor-pointer transition-all ${photo ? 'bg-emerald-50 border-emerald-200 text-emerald-600' : 'bg-yellow-400/20 border-yellow-400 text-amber-700'}`}>
-            {photo ? <CheckCircle2 size={18} /> : <Camera size={18} />}<span className="text-[10px] font-black uppercase tracking-widest">{photo ? 'LISTO' : 'FOTO'}</span>
-            <input type="file" accept="image/*" capture="environment" className="hidden" onChange={e => e.target.files?.[0] && readFileAsDataURL(e.target.files[0], onPhoto)} />
-          </label>
+          <div className="flex gap-2">
+            <label className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl border-2 border-dashed cursor-pointer transition-all ${photo ? 'bg-emerald-50 border-emerald-200 text-emerald-600' : 'bg-yellow-400/20 border-yellow-400 text-amber-700'}`}>
+              {photo ? <CheckCircle2 size={18} /> : <Camera size={18} />}<span className="text-[10px] font-black uppercase tracking-widest">{photo ? 'LISTO' : 'FOTO'}</span>
+              <input type="file" accept="image/*" capture="environment" className="hidden" onChange={e => e.target.files?.[0] && readFileAsDataURL(e.target.files[0], onPhoto)} />
+            </label>
+            {allowAi && photo && (
+              <button type="button" onClick={() => aiAction && aiAction(photo)} className="px-4 bg-blue-600 text-white rounded-2xl shadow-lg flex items-center justify-center">
+                <Sparkle size={18} />
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -226,8 +249,16 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
             </label>
           </div>
           {isStoreOpen && (
-            <div className="mt-4">
+            <div className="mt-4 space-y-4">
               <QuestionCard label="¿Permitió realizar auditoría en counter?" icon={ShieldAlert} value={auditAccess === AuditAccess.ALLOWED} onChange={(v: boolean) => setAuditAccess(v ? AuditAccess.ALLOWED : AuditAccess.DENIED)} reasons={DENIAL_REASONS} currentReason={denialReason} onReason={setDenialReason} isRequired />
+              {auditAccess === AuditAccess.DENIED && (
+                <div className="p-4 bg-blue-50 border border-blue-200 rounded-2xl flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
+                   <Info className="text-blue-600 shrink-0" size={18} />
+                   <p className="text-[11px] font-black text-blue-800 uppercase leading-relaxed italic">
+                     ¡Asi no te permita tomar información igual puedes trabajar por la parte fuera del counter! ¡Implementar materiales!
+                   </p>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -237,10 +268,18 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
             {/* 2. REGISTRO INICIAL */}
             <section>
               <StepHeader icon={ImageIcon} title="2. Registro Inicial" color="text-amber-500" />
-              <label className={`relative block aspect-video w-full rounded-3xl border-2 border-dashed transition-all cursor-pointer ${panoramicBefore ? 'bg-blue-50 border-blue-300' : 'bg-white border-slate-200'}`}>
-                {panoramicBefore ? <img src={panoramicBefore} className="w-full h-full object-cover rounded-3xl" /> : <div className="w-full h-full flex flex-col items-center justify-center gap-3"><Camera size={28} className="text-slate-400"/><span className="text-[10px] font-black uppercase text-slate-400">FOTO PANORÁMICA PREVIA *</span></div>}
-                <input type="file" accept="image/*" capture="environment" className="hidden" onChange={e => e.target.files?.[0] && readFileAsDataURL(e.target.files[0], setPanoramicBefore)} />
-              </label>
+              <div className="relative group">
+                <label className={`relative block aspect-video w-full rounded-3xl border-2 border-dashed transition-all cursor-pointer ${panoramicBefore ? 'bg-blue-50 border-blue-300' : 'bg-white border-slate-200'}`}>
+                  {panoramicBefore ? <img src={panoramicBefore} className="w-full h-full object-cover rounded-3xl" /> : <div className="w-full h-full flex flex-col items-center justify-center gap-3"><Camera size={28} className="text-slate-400"/><span className="text-[10px] font-black uppercase text-slate-400">FOTO PANORÁMICA PREVIA *</span></div>}
+                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={e => e.target.files?.[0] && readFileAsDataURL(e.target.files[0], setPanoramicBefore)} />
+                </label>
+                {panoramicBefore && (
+                  <button type="button" onClick={() => handleAiDetection(panoramicBefore)} className="absolute bottom-4 right-4 bg-[#1e3a5f] text-white p-3 rounded-2xl shadow-xl flex items-center gap-2">
+                    <ScanSearch size={20} />
+                    <span className="text-[10px] font-black uppercase tracking-widest">Detectar Materiales IA</span>
+                  </button>
+                )}
+              </div>
             </section>
 
             {/* 3. INDICADORES PDV */}
@@ -253,11 +292,27 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
                 {auditDetails.area === AuditArea.CIGARRERA && (
                    <>
                      <QuestionCard label="1. ¿CUMPLE FEFO?" icon={Calendar} value={auditDetails.fefo?.value} onChange={(v: boolean) => updateAuditIndicator('fefo', 'value', v)} onPhoto={(s: string) => updateAuditIndicator('fefo', 'photo', s)} photo={auditDetails.fefo?.photo} onComment={(c: string) => updateAuditIndicator('fefo', 'comment', c)} comment={auditDetails.fefo?.comment} />
-                     <QuestionCard label="2. ¿CUMPLE LAYOUT? (INICIAL)" icon={LayoutDashboard} value={auditDetails.initialLayout?.value} onChange={(v: boolean) => updateAuditIndicator('initialLayout', 'value', v)} reasons={LAYOUT_FAIL_REASONS} currentReason={auditDetails.initialLayout?.reason} onReason={(r: string) => updateAuditIndicator('initialLayout', 'reason', r)} onPhoto={(s: string) => updateAuditIndicator('initialLayout', 'photo', s)} photo={auditDetails.initialLayout?.photo} onComment={(c: string) => updateAuditIndicator('initialLayout', 'comment', c)} comment={auditDetails.initialLayout?.comment} />
+                     <QuestionCard label="2. ¿CUMPLE LAYOUT? (INICIAL)" icon={LayoutDashboard} value={auditDetails.initialLayout?.value} onChange={(v: boolean) => updateAuditIndicator('initialLayout', 'value', v)} reasons={LAYOUT_FAIL_REASONS} currentReason={auditDetails.initialLayout?.reason} onReason={(r: string) => updateAuditIndicator('initialLayout', 'reason', r)} onPhoto={(s: string) => updateAuditIndicator('initialLayout', 'photo', s)} photo={auditDetails.initialLayout?.photo} onComment={(c: string) => updateAuditIndicator('initialLayout', 'comment', c)} comment={auditDetails.initialLayout?.comment} allowAi aiAction={(p) => handleAiLayoutCheck(p, 'CIGARRERA')} />
                      <QuestionCard label="3. ¿SE DEJÓ OK EL LAYOUT?" icon={CheckCircle2} value={auditDetails.finalLayout?.value} onChange={(v: boolean) => updateAuditIndicator('finalLayout', 'value', v)} reasons={LAYOUT_FIX_REASONS} currentReason={auditDetails.finalLayout?.reason} onReason={(r: string) => updateAuditIndicator('finalLayout', 'reason', r)} onPhoto={(s: string) => updateAuditIndicator('finalLayout', 'photo', s)} photo={auditDetails.finalLayout?.photo} />
                    </>
                 )}
-                {(auditDetails.area === AuditArea.CAJONERA || auditDetails.area === AuditArea.DISPENSER) && (
+                {(auditDetails.area === AuditArea.DISPENSER || auditDetails.area === AuditArea.BIN) && (
+                   <>
+                     <QuestionCard label="1. ¿CONTAMINADO?" icon={Ban} value={auditDetails.contamination?.value} onChange={(v: boolean) => updateAuditIndicator('contamination', 'value', v)} onPhoto={(s: string) => updateAuditIndicator('contamination', 'photo', s)} photo={auditDetails.contamination?.photo} onComment={(c: string) => updateAuditIndicator('contamination', 'comment', c)} comment={auditDetails.contamination?.comment} />
+                     <QuestionCard label="2. ¿SE DEJÓ SIN CONTAMINACION?" icon={CheckCircle2} value={auditDetails.finalContamination?.value} onChange={(v: boolean) => updateAuditIndicator('finalContamination', 'value', v)} onPhoto={(s: string) => updateAuditIndicator('finalContamination', 'photo', s)} photo={auditDetails.finalContamination?.photo} reasons={['TIENDA NO PERMITE RETIRAR']} currentReason={auditDetails.finalContamination?.reason} onReason={(r: string) => updateAuditIndicator('finalContamination', 'reason', r)} />
+                     <QuestionCard label="3. ¿SE ENCUENTRA EXHIBIDO CORRECTAMENTE?" icon={LayoutDashboard} value={auditDetails.exhibitionStatus?.value} onChange={(v: string) => updateAuditIndicator('exhibitionStatus', 'value', v)} options={EXHIBITION_OPTIONS_DISPENSER} onComment={(c: string) => updateAuditIndicator('exhibitionStatus', 'comment', c)} comment={auditDetails.exhibitionStatus?.comment} />
+                     <QuestionCard label="4. ¿PRESENTA ALGUNA INCIDENCIA?" icon={AlertCircle} value={auditDetails.incidence?.value} onChange={(v: boolean) => updateAuditIndicator('incidence', 'value', v)} onPhoto={(s: string) => updateAuditIndicator('incidence', 'photo', s)} photo={auditDetails.incidence?.photo} reasons={ASSET_INCIDENCE_REASONS} currentReason={auditDetails.incidence?.reason} onReason={(r: string) => updateAuditIndicator('incidence', 'reason', r)} />
+                     <QuestionCard label="5. ¿SE DEJÓ OK EL ACTIVO?" icon={CheckCircle2} value={auditDetails.activeStatus?.value} onChange={(v: boolean) => updateAuditIndicator('activeStatus', 'value', v)} onPhoto={(s: string) => updateAuditIndicator('activeStatus', 'photo', s)} photo={auditDetails.activeStatus?.photo} reasons={ASSET_FIX_REASONS} currentReason={auditDetails.activeStatus?.reason} onReason={(r: string) => updateAuditIndicator('activeStatus', 'reason', r)} />
+                   </>
+                )}
+                {(auditDetails.area === AuditArea.GLORIFICADOR_FMC || auditDetails.area === AuditArea.GLORIFICADOR_VUSE || auditDetails.area === AuditArea.GLORIFICADOR_VELO) && (
+                   <>
+                     <QuestionCard label="1. ¿SE ENCUENTRA EXHIBIDO CORRECTAMENTE?" icon={LayoutDashboard} value={auditDetails.exhibitionStatus?.value} onChange={(v: string) => updateAuditIndicator('exhibitionStatus', 'value', v)} options={EXHIBITION_OPTIONS_GLORIFICADOR} onComment={(c: string) => updateAuditIndicator('exhibitionStatus', 'comment', c)} comment={auditDetails.exhibitionStatus?.comment} />
+                     <QuestionCard label="2. ¿PRESENTA ALGUNA INCIDENCIA?" icon={AlertCircle} value={auditDetails.incidence?.value} onChange={(v: boolean) => updateAuditIndicator('incidence', 'value', v)} onPhoto={(s: string) => updateAuditIndicator('incidence', 'photo', s)} photo={auditDetails.incidence?.photo} reasons={ASSET_INCIDENCE_REASONS} currentReason={auditDetails.incidence?.reason} onReason={(r: string) => updateAuditIndicator('incidence', 'reason', r)} />
+                     <QuestionCard label="3. ¿SE DEJÓ OK EL ACTIVO?" icon={CheckCircle2} value={auditDetails.activeStatus?.value} onChange={(v: boolean) => updateAuditIndicator('activeStatus', 'value', v)} onPhoto={(s: string) => updateAuditIndicator('activeStatus', 'photo', s)} photo={auditDetails.activeStatus?.photo} reasons={ASSET_FIX_REASONS} currentReason={auditDetails.activeStatus?.reason} onReason={(r: string) => updateAuditIndicator('activeStatus', 'reason', r)} />
+                   </>
+                )}
+                {auditDetails.area === AuditArea.CAJONERA && (
                   <QuestionCard label="1. ¿CONTAMINADO?" icon={Ban} value={auditDetails.contamination?.value} onChange={(v: boolean) => updateAuditIndicator('contamination', 'value', v)} onPhoto={(s: string) => updateAuditIndicator('contamination', 'photo', s)} photo={auditDetails.contamination?.photo} onComment={(c: string) => updateAuditIndicator('contamination', 'comment', c)} comment={auditDetails.contamination?.comment} />
                 )}
               </div>
@@ -271,9 +326,35 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
                 {campaigns.map(camp => (
                   <div key={camp.name} className="p-5 space-y-4">
                     <span className="text-[10px] font-black text-[#002060] uppercase">{camp.name}</span>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button type="button" onClick={() => setCampaigns(prev => prev.map(c => c.name === camp.name ? { ...c, status: 'IMPLEMENTED' } : c))} className={`py-3 rounded-xl text-[10px] font-black border transition-all ${camp.status === 'IMPLEMENTED' ? 'bg-[#1e3a5f] text-white shadow-md' : 'bg-slate-50 text-slate-500'}`}>IMPLEMENTADO</button>
-                      <button type="button" onClick={() => setCampaigns(prev => prev.map(c => c.name === camp.name ? { ...c, status: 'INCIDENCE' } : c))} className={`py-3 rounded-xl text-[10px] font-black border transition-all ${camp.status === 'INCIDENCE' ? 'bg-rose-600 text-white shadow-md' : 'bg-slate-50 text-slate-500'}`}>INCIDENCIA</button>
+                    <div className="flex flex-col gap-3">
+                      <div className="grid grid-cols-2 gap-2">
+                        <button type="button" onClick={() => setCampaigns(prev => prev.map(c => c.name === camp.name ? { ...c, status: 'IMPLEMENTED', incidenceType: null } : c))} className={`py-3 rounded-xl text-[10px] font-black border transition-all ${camp.status === 'IMPLEMENTED' ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-50 text-slate-500'}`}>SE IMPLEMENTO</button>
+                        <button type="button" onClick={() => setCampaigns(prev => prev.map(c => c.name === camp.name ? { ...c, status: 'INCIDENCE', implementationType: null } : c))} className={`py-3 rounded-xl text-[10px] font-black border transition-all ${camp.status === 'INCIDENCE' ? 'bg-rose-600 text-white shadow-md' : 'bg-slate-50 text-slate-500'}`}>INCIDENCIA</button>
+                      </div>
+                      
+                      {camp.status === 'IMPLEMENTED' && (
+                        <div className="grid grid-cols-2 gap-2 animate-in slide-in-from-top-1">
+                          <button type="button" onClick={() => setCampaigns(prev => prev.map(c => c.name === camp.name ? { ...c, implementationType: 'PRIMERA IMPLEMENTACIÓN' } : c))} className={`py-2 rounded-lg text-[8px] font-black border transition-all ${camp.implementationType === 'PRIMERA IMPLEMENTACIÓN' ? 'bg-[#92d050] text-[#1e3a5f] shadow-sm' : 'bg-slate-50 text-slate-400'}`}>PRIMERA IMPLEMENTACIÓN</button>
+                          <button type="button" onClick={() => setCampaigns(prev => prev.map(c => c.name === camp.name ? { ...c, implementationType: 'REABASTECIMIENTO' } : c))} className={`py-2 rounded-lg text-[8px] font-black border transition-all ${camp.implementationType === 'REABASTECIMIENTO' ? 'bg-[#92d050] text-[#1e3a5f] shadow-sm' : 'bg-slate-50 text-slate-400'}`}>REABASTECIMIENTO</button>
+                        </div>
+                      )}
+
+                      {camp.status === 'INCIDENCE' && (
+                        <div className="grid grid-cols-2 gap-2 animate-in slide-in-from-top-1">
+                          <button type="button" onClick={() => setCampaigns(prev => prev.map(c => c.name === camp.name ? { ...c, incidenceType: 'TENGO STOCK DEL MATERIAL' } : c))} className={`py-2 rounded-lg text-[8px] font-black border transition-all ${camp.incidenceType === 'TENGO STOCK DEL MATERIAL' ? 'bg-[#92d050] text-[#1e3a5f] shadow-sm' : 'bg-slate-50 text-slate-400'}`}>TENGO STOCK DEL MATERIAL</button>
+                          <button type="button" onClick={() => setCampaigns(prev => prev.map(c => c.name === camp.name ? { ...c, incidenceType: 'OTRO COMENTARIO' } : c))} className={`py-2 rounded-lg text-[8px] font-black border transition-all ${camp.incidenceType === 'OTRO COMENTARIO' ? 'bg-[#92d050] text-[#1e3a5f] shadow-sm' : 'bg-slate-50 text-slate-400'}`}>OTRO COMENTARIO</button>
+                        </div>
+                      )}
+
+                      {(camp.status === 'IMPLEMENTED' || camp.status === 'INCIDENCE') && (
+                        <div className="flex gap-2">
+                          <label className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed cursor-pointer transition-all ${camp.photo ? 'bg-emerald-50 border-emerald-200 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}>
+                            {camp.photo ? <CheckCircle2 size={16} /> : <Camera size={16} />}<span className="text-[10px] font-black uppercase">FOTO</span>
+                            <input type="file" accept="image/*" capture="environment" className="hidden" onChange={e => e.target.files?.[0] && readFileAsDataURL(e.target.files[0], (s) => setCampaigns(prev => prev.map(c => c.name === camp.name ? { ...c, photo: s } : c)))} />
+                          </label>
+                          <input type="text" placeholder="OBSERVACIONES..." className="flex-[2] bg-slate-50 border-none rounded-xl py-3 px-4 text-[10px] font-black shadow-inner uppercase outline-none focus:ring-2 focus:ring-blue-100" value={camp.comment} onChange={e => setCampaigns(prev => prev.map(c => c.name === camp.name ? { ...c, comment: e.target.value } : c))} />
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -419,6 +500,14 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
               </div>
             </section>
           </>
+        )}
+
+        {isAnalyzing && (
+          <div className="fixed inset-0 z-[100] bg-[#1e3a5f]/80 backdrop-blur-md flex flex-col items-center justify-center p-8 text-center text-white">
+            <Loader2 className="animate-spin mb-6" size={48} />
+            <h2 className="text-xl font-black uppercase tracking-widest mb-2">Analizando con IA</h2>
+            <p className="text-blue-200 text-sm">Gemini está identificando materiales y cumplimiento en tiempo real...</p>
+          </div>
         )}
 
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/95 backdrop-blur-md border-t border-slate-100 z-[49]">

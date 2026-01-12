@@ -43,41 +43,52 @@ export const DENIAL_REASONS = [
 export enum AuditArea {
   CIGARRERA = 'CIGARRERA',
   CAJONERA = 'CAJONERA',
-  DISPENSER = 'DISPENSER / BIN',
-  GLORIFICADOR = 'GLORIFICADOR (FMC/VUSE/VELO)'
+  DISPENSER = 'DISPENSER',
+  BIN = 'BIN',
+  GLORIFICADOR_VUSE = 'GLORIFICADOR VUSE',
+  GLORIFICADOR_VELO = 'GLORIFICADOR VELO',
+  GLORIFICADOR_FMC = 'GLORIFICADOR FMC'
 }
 
-export const LAYOUT_FAIL_REASONS = [
-  'EXHIBEN POCA MERCADERÍA POR ROBOS',
-  'SE ENCONTRÓ CONTAMINADO',
-  'MERCADERÍA DESORDENADA',
-  'PRESENTA QUIEBRES',
-  'STAFF NO ABASTECE CIGARRERA',
-  'OTRO MOTIVO: COMENTARIO'
-];
-
-export const LAYOUT_FIX_REASONS = [
-  'TIENDA NO PERMITE MODIFICAR LAYOUT',
-  'MERCADERÍA EN ALMACEN',
-  'OTRO MOTIVO: COMENTARIO'
-];
-
-export const INCIDENCE_REASONS = [
+// MOTIVOS ESPECÍFICOS SEGÚN IMÁGENES
+export const ASSET_INCIDENCE_REASONS = [
   'PRODUCTOS ENCIMA',
   'MATERIALES PEGADOS',
   'ACTIVO APAGADO',
   'OTRO MOTIVO: COMENTARIO'
 ];
 
-export const ACTIVE_FIX_REASONS = [
+export const ASSET_FIX_REASONS = [
   'TIENDA NO PERMITE RETIRAR',
   'TIENDA NO PERMITE ENCENDER ACTIVO',
   'OTRO MOTIVO: COMENTARIO'
 ];
 
-export const EXHIBITION_REASONS = [
-  'SI',
+// Added missing layout constants
+export const LAYOUT_FAIL_REASONS = [
+  'PRODUCTOS DESORDENADOS',
+  'CONTAMINACIÓN MARCA',
+  'FALTA DE PRODUCTO',
+  'OTRO'
+];
+
+export const LAYOUT_FIX_REASONS = [
+  'SE ORDENÓ SEGÚN PLANOGRAMA',
+  'NO SE PERMITIÓ ORDENAR',
+  'OTRO'
+];
+
+export const EXHIBITION_OPTIONS_DISPENSER = [
   'SI - PRIMERA POSICIÓN (DISPENSER)',
+  'SI',
+  'ACTIVO RETIRADO TRASCAJA',
+  'ACTIVO GUARDADO EN ALMACEN',
+  'ACTIVO MAL EXHIBIDO',
+  'OTRO MOTIVO: COMENTARIO'
+];
+
+export const EXHIBITION_OPTIONS_GLORIFICADOR = [
+  'SI',
   'ACTIVO RETIRADO TRASCAJA',
   'ACTIVO GUARDADO EN ALMACEN',
   'ACTIVO MAL EXHIBIDO',
@@ -88,7 +99,7 @@ export interface CampaignRecord {
   name: string;
   status: 'IMPLEMENTED' | 'INCIDENCE' | null;
   implementationType?: 'PRIMERA IMPLEMENTACIÓN' | 'REABASTECIMIENTO' | null;
-  incidenceType?: 'NO TENGO STOCK DEL MATERIAL' | 'OTRO COMENTARIO' | null;
+  incidenceType?: 'TENGO STOCK DEL MATERIAL' | 'OTRO COMENTARIO' | null;
   photo?: string;
   comment: string;
 }
@@ -235,6 +246,7 @@ export interface StoreMaster {
   address: string;
   channel?: string;
   city?: string;
+  location?: { lat: number; lng: number };
 }
 
 export interface AssignedStore extends StoreMaster {
@@ -265,6 +277,14 @@ export interface MaterialItem {
   quantity: number;
 }
 
+export interface DashboardStats {
+  totalAudits: number;
+  totalMaterials: number;
+  complianceRate: number;
+  pendingActions: number;
+  totalOOS: number;
+}
+
 export interface POSAudit {
   id: string;
   timestamp: number;
@@ -292,13 +312,4 @@ export interface POSAudit {
   oosItems: any[];
   checklist: any[];
   location?: { lat: number; lng: number; };
-}
-
-// Added missing DashboardStats interface
-export interface DashboardStats {
-  totalAudits: number;
-  totalMaterials: number;
-  complianceRate: number;
-  pendingActions: number;
-  totalOOS: number;
 }
