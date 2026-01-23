@@ -1,9 +1,13 @@
 
 import React, { useState } from 'react';
-import { ChevronRight, Calendar, User, MapPin, Search, FileText, X, Image as ImageIcon, Store, Ban, Sparkles, Loader2, Package, Tag, AlertTriangle, Check, X as XIcon, CheckCircle2, AlertCircle } from 'lucide-react';
+import { 
+  ChevronRight, Calendar, User, MapPin, Search, X, Store, 
+  Sparkles, Loader2, Download, FileSpreadsheet, ExternalLink 
+} from 'lucide-react';
 import { POSAudit, StoreStatus } from '../types';
 import { generateAuditSummary } from '../services/geminiService';
 import StoreMapView from './StoreMapView';
+import * as XLSX from 'xlsx';
 
 interface HistoryViewProps {
   audits: POSAudit[];
@@ -31,22 +35,72 @@ const HistoryView: React.FC<HistoryViewProps> = ({ audits }) => {
     setIsGeneratingSummary(false);
   };
 
+  const handleExportExcel = () => {
+    if (audits.length === 0) return alert('No hay datos para exportar');
+
+    // Aplanamiento de datos para Excel
+    const reportData = audits.map(audit => {
+      // Fix: Use optional chaining directly on the audit object to avoid type errors with empty objects
+      const details = audit.details;
+      
+      return {
+        'ID Auditoría': audit.id,
+        'Fecha': new Date(audit.timestamp).toLocaleDateString(),
+        'Hora': new Date(audit.timestamp).toLocaleTimeString(),
+        'Auditor': audit.auditorName,
+        'Tienda': audit.storeName,
+        'Dirección': audit.address,
+        'Estado Tienda': audit.storeStatus,
+        'Acceso Counter': audit.auditAccess || 'N/A',
+        'Área Auditada': details?.area || 'N/A',
+        'Cumple FEFO': typeof details?.fefo?.value === 'boolean' ? (details.fefo?.value ? 'SI' : 'NO') : 'N/A',
+        'Layout Inicial': typeof details?.initialLayout?.value === 'boolean' ? (details.initialLayout?.value ? 'SI' : 'NO') : 'N/A',
+        'Layout Final': typeof details?.finalLayout?.value === 'boolean' ? (details.finalLayout?.value ? 'SI' : 'NO') : 'N/A',
+        'Contaminado': typeof details?.contamination?.value === 'boolean' ? (details.contamination?.value ? 'SI' : 'NO') : 'N/A',
+        'Activo OK': typeof details?.activeStatus?.value === 'boolean' ? (details.activeStatus?.value ? 'SI' : 'NO') : 'N/A',
+        'Limpieza': audit.finalAudit?.assetsCleaned ? 'SI' : 'NO',
+        'Comentarios Generales': audit.finalAudit?.comment || 'Sin comentarios',
+        'Link Foto Fachada': audit.statusPhotoBase64 ? 'Ver en App / Base64 Data' : 'Sin Foto',
+        'Link Foto Panorámica': audit.panoramicPhotoBefore ? 'Ver en App / Base64 Data' : 'Sin Foto',
+        'Link Foto Layout': details?.initialLayout?.photo ? 'Ver en App / Base64 Data' : 'Sin Foto',
+        'Ubicación Lat': audit.location?.lat || '',
+        'Ubicación Lng': audit.location?.lng || ''
+      };
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(reportData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Auditorías Consolidado");
+
+    // Guardar el archivo
+    XLSX.writeFile(workbook, `Reporte_AuditPOS_${new Date().toISOString().split('T')[0]}.xlsx`);
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tighter">Historial de Auditorías</h1>
-          <p className="text-slate-500">Consulta de registros y ubicación de puntos auditados.</p>
+          <p className="text-slate-500">Consulta de registros y descarga de reportes Excel.</p>
         </div>
-        <div className="relative w-full sm:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-          <input
-            type="text"
-            placeholder="Tienda o auditor..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 transition-all font-bold text-xs"
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-          />
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+          <button 
+            onClick={handleExportExcel}
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-2.5 bg-emerald-600 text-white rounded-xl font-bold text-xs shadow-lg shadow-emerald-200 hover:bg-emerald-700 transition-all active:scale-95"
+          >
+            <FileSpreadsheet size={18} />
+            Exportar Excel
+          </button>
+          <div className="relative flex-1 sm:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+            <input
+              type="text"
+              placeholder="Tienda o auditor..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 transition-all font-bold text-xs"
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+            />
+          </div>
         </div>
       </header>
 
@@ -122,6 +176,31 @@ const HistoryView: React.FC<HistoryViewProps> = ({ audits }) => {
                 <div className="absolute top-0 right-0 -mt-10 -mr-10 w-40 h-40 bg-blue-600/20 rounded-full blur-3xl"></div>
               </div>
 
+              {/* Fotos Section - Links Visuales */}
+              <div className="space-y-4">
+                 <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 px-1">Registro Fotográfico</h3>
+                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    {selectedAudit.statusPhotoBase64 && (
+                      <div className="space-y-2">
+                        <span className="text-[9px] font-black text-slate-500 uppercase">Fachada</span>
+                        <img src={selectedAudit.statusPhotoBase64} className="w-full aspect-video object-cover rounded-2xl border" alt="Fachada" />
+                      </div>
+                    )}
+                    {selectedAudit.panoramicPhotoBefore && (
+                      <div className="space-y-2">
+                        <span className="text-[9px] font-black text-slate-500 uppercase">Panorámica</span>
+                        <img src={selectedAudit.panoramicPhotoBefore} className="w-full aspect-video object-cover rounded-2xl border" alt="Panorámica" />
+                      </div>
+                    )}
+                    {selectedAudit.details?.initialLayout?.photo && (
+                      <div className="space-y-2">
+                        <span className="text-[9px] font-black text-slate-500 uppercase">Layout</span>
+                        <img src={selectedAudit.details.initialLayout.photo} className="w-full aspect-video object-cover rounded-2xl border" alt="Layout" />
+                      </div>
+                    )}
+                 </div>
+              </div>
+
               {/* Contenido Detallado */}
               <div className="space-y-4">
                  <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400 px-1">Indicadores de Ejecución</h3>
@@ -145,7 +224,6 @@ const HistoryView: React.FC<HistoryViewProps> = ({ audits }) => {
                       </div>
                     )}
                     
-                    {/* POP Implementation summary */}
                     <div className="bg-slate-50 p-5 rounded-3xl border border-slate-100 space-y-4">
                        <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Materiales Implementados</h4>
                        {selectedAudit.campaigns?.filter(c => c.status).map(c => (

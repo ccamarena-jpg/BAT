@@ -115,6 +115,18 @@ export const CURRENT_CAMPAIGNS = [
   'VIBRIN +18 PRIMAX'
 ];
 
+// Información detallada de recordatorio para el auditor
+export const CAMPAIGN_DETAILS: Record<string, { material: string, action: string }> = {
+  'ACOPLE PMI': { material: 'Acrílico Acople', action: 'Instalar en el lateral derecho del dispenser principal.' },
+  'MARCAPRECIOS COMPLETOS': { material: 'Tira de Marcaprecios', action: 'Actualizar precios vigentes y asegurar alineación con el producto.' },
+  'STICKER FRIOS - VUSE': { material: 'Vinil Adhesivo', action: 'Pegar en la puerta del cooler a la altura de la vista del cliente.' },
+  'TABLE TENT VELO': { material: 'Portafiche de mesa', action: 'Colocar en la zona de pago (counter) sin obstruir otros medios de pago.' },
+  'TABLE TENT VUSE': { material: 'Portafiche de mesa', action: 'Colocar junto a la zona de cigarrillos electrónicos.' },
+  'VIBRIN VUSE': { material: 'Wobbler Vibrín', action: 'Colocar en el estante de Vuse asegurando que tenga movimiento.' },
+  'VIBRIN PACK LUCKY STRIKE': { material: 'Wobbler Vibrín LS', action: 'Instalar junto al bloque de Lucky Strike en la cigarrera.' },
+  'VIBRIN +18 PRIMAX': { material: 'Adhesivo Legal', action: 'Obligatorio: Pegar en zona visible de venta de tabaco.' }
+};
+
 export interface AuditIndicator {
   value: string | boolean | null;
   comment: string;
@@ -246,6 +258,8 @@ export interface StoreMaster {
   address: string;
   channel?: string;
   city?: string;
+  district?: string;
+  province?: string;
   location?: { lat: number; lng: number };
 }
 

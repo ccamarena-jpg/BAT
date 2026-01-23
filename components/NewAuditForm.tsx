@@ -5,7 +5,8 @@ import {
   CheckCircle2, ImageIcon, Package, Sparkles, Loader2, Calendar, 
   ListTodo, LayoutDashboard, Database, HelpCircle, User, MessageSquare, Ban,
   ChevronDown, ArrowRight, Hash, Clock, List, AlertCircle, Wrench, Trophy, Plus,
-  Minus, Sparkle, ScanSearch, ShieldCheck, ShieldAlert as AlertIcon
+  Minus, Sparkle, ScanSearch, ShieldCheck, ShieldAlert as AlertIcon, 
+  BookOpen, Lightbulb, ChevronUp
 } from 'lucide-react';
 import { 
   POSAudit, StoreStatus, SKUCategory, SKU_LISTS, User as UserType, 
@@ -15,7 +16,8 @@ import {
   LAYOUT_FIX_REASONS,
   OOSRecord, OOS_REASONS, MaintenanceAudit, MAINTENANCE_ASSETS, MAINTENANCE_INCIDENCES,
   CompetitorActivityRecord, COMPETITOR_CATEGORIES, COMPETITOR_ACTIVITIES, MaintenanceRecord,
-  EXHIBITION_OPTIONS_DISPENSER, EXHIBITION_OPTIONS_GLORIFICADOR, ASSET_INCIDENCE_REASONS, ASSET_FIX_REASONS
+  EXHIBITION_OPTIONS_DISPENSER, EXHIBITION_OPTIONS_GLORIFICADOR, ASSET_INCIDENCE_REASONS, ASSET_FIX_REASONS,
+  CAMPAIGN_DETAILS
 } from '../types';
 import { detectMaterialsAndOOS, verifyLayoutCompliance } from '../services/geminiService';
 
@@ -28,6 +30,7 @@ interface NewAuditFormProps {
 
 const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore, onCancel }) => {
   const [storeName] = useState(prefillStore?.name || '');
+  const [isBriefingOpen, setIsBriefingOpen] = useState(true);
   
   // 1. Apertura
   const [storeStatus, setStoreStatus] = useState<StoreStatus>(StoreStatus.OPEN);
@@ -252,6 +255,78 @@ const NewAuditForm: React.FC<NewAuditFormProps> = ({ onSave, user, prefillStore,
       <div className="bg-[#1e3a5f] text-white p-4 flex items-center justify-between -mx-4 -mt-8 mb-6 sticky top-0 z-50 shadow-lg">
         <div className="flex items-center gap-4"><button type="button" onClick={onCancel} className="p-1 active:scale-90 transition-transform"><ArrowLeft size={24} /></button><div><h1 className="text-lg font-black uppercase truncate max-w-[200px]">{storeName}</h1><p className="text-[10px] text-blue-300 font-bold uppercase mt-1 tracking-widest">Auditoría Trade Marketing</p></div></div>
       </div>
+
+      {/* BRIEFING DE VISITA / RECORDATORIOS */}
+      <section className="mb-8">
+        <div 
+          onClick={() => setIsBriefingOpen(!isBriefingOpen)}
+          className="bg-amber-400 text-[#1e3a5f] p-4 rounded-t-3xl flex justify-between items-center cursor-pointer shadow-md"
+        >
+          <div className="flex items-center gap-3">
+            <BookOpen size={20} />
+            <span className="text-xs font-black uppercase tracking-widest">Misión del PDV: Recordatorios</span>
+          </div>
+          {isBriefingOpen ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+        </div>
+        {isBriefingOpen && (
+          <div className="bg-amber-50 border-x-2 border-b-2 border-amber-400 rounded-b-3xl p-5 space-y-6 animate-in slide-in-from-top-2 duration-300">
+            <div className="flex items-start gap-3">
+              <Lightbulb className="text-amber-600 shrink-0 mt-1" size={18} />
+              <p className="text-[10px] font-bold text-amber-900 uppercase leading-relaxed">
+                ¡Hola {user.name.split(' ')[0]}! Para esta visita en <span className="font-black underline">{storeName}</span>, asegúrate de realizar las siguientes acciones prioritarias:
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-3">
+                <h4 className="text-[9px] font-black text-amber-700 uppercase tracking-widest flex items-center gap-2">
+                  <Package size={14} /> Materiales a Implementar
+                </h4>
+                <div className="space-y-2">
+                  {CURRENT_CAMPAIGNS.slice(0, 4).map(camp => (
+                    <div key={camp} className="bg-white/60 p-3 rounded-2xl border border-amber-200">
+                      <div className="text-[9px] font-black text-[#1e3a5f] uppercase mb-1">{camp}</div>
+                      <div className="text-[8px] font-bold text-amber-800 uppercase italic leading-tight">
+                        {CAMPAIGN_DETAILS[camp]?.material || 'Material POP estándar'}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <h4 className="text-[9px] font-black text-amber-700 uppercase tracking-widest flex items-center gap-2">
+                  <CheckCircle2 size={14} /> Acciones Clave
+                </h4>
+                <div className="space-y-2">
+                  {CURRENT_CAMPAIGNS.slice(0, 4).map(camp => (
+                    <div key={`action-${camp}`} className="bg-white/60 p-3 rounded-2xl border border-amber-200">
+                      <div className="text-[9px] font-black text-[#1e3a5f] uppercase mb-1">Acción Requerida</div>
+                      <div className="text-[8px] font-bold text-amber-800 uppercase italic leading-tight">
+                        {CAMPAIGN_DETAILS[camp]?.action || 'Asegurar visibilidad y limpieza del material.'}
+                      </div>
+                    </div>
+                  ))}
+                  <div className="bg-blue-600 text-white p-3 rounded-2xl shadow-lg animate-pulse">
+                    <div className="text-[9px] font-black uppercase mb-1">🔥 Acción Crítica</div>
+                    <div className="text-[8px] font-bold uppercase leading-tight">
+                      ¡No olvides verificar el FEFO en cigarreras y dispensers!
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <button 
+              type="button"
+              onClick={() => setIsBriefingOpen(false)}
+              className="w-full py-3 bg-amber-200 text-amber-900 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-amber-300 transition-colors"
+            >
+              Entendido, empezar auditoría
+            </button>
+          </div>
+        )}
+      </section>
 
       <form onSubmit={handleSubmit} className="space-y-12">
         {/* 1. APERTURA */}
